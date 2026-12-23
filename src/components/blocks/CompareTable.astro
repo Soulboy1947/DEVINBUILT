@@ -1,0 +1,20 @@
+---
+interface Props {
+  headers: string[];
+  rows: string[][];
+}
+const { headers, rows } = Astro.props;
+---
+
+<div class="compare" data-reveal>
+  <table class="compare__table">
+    <thead>
+      <tr>{headers.map((h) => <th>{h}</th>)}</tr>
+    </thead>
+    <tbody>
+      {rows.map((r) => (
+        <tr>{r.map((cell) => <td>{cell}</td>)}</tr>
+      ))}
+    </tbody>
+  </table>
+</div>

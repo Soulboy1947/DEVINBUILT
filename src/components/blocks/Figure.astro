@@ -1,0 +1,17 @@
+---
+interface Props {
+  src?: string;
+  alt: string;
+  caption?: string;
+}
+const { src, alt, caption } = Astro.props;
+---
+
+<figure class="figure" data-reveal>
+  {src ? (
+    <img src={src} alt={alt} loading="lazy" />
+  ) : (
+    <div class="figure__placeholder" role="img" aria-label={alt}>SAMPLE image</div>
+  )}
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

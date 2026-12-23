@@ -1,0 +1,67 @@
+---
+interface Point { date: string; close: number }
+interface Props {
+  series: Point[];
+  entry: number;
+  target: number;
+  currency: string;
+  style?: 'area' | 'line' | 'bars';
+}
+const { series, entry, target, currency, style = 'area' } = Astro.props;
+
+// Ensure the series starts at publish and ends at the latest close.
+const pts = series.length > 0 ? series : [{ date: '', close: entry }];
+const closes = pts.map((p) => p.close);
+const min = Math.min(...closes, entry, target);
+const max = Math.max(...closes, entry, target);
+const span = max - min || 1;
+const lo = min - span * 0.08;
+const hi = max + span * 0.08;
+
+const W = 720;
+const H = 200;
+const PAD = { t: 16, r: 8, b: 22, l: 8 };
+const iw = W - PAD.l - PAD.r;
+const ih = H - PAD.t - PAD.b;
+const n = pts.length;
+const x = (i: number) => PAD.l + (n <= 1 ? iw / 2 : (i / (n - 1)) * iw);
+const y = (v: number) => PAD.t + ih - ((v - lo) / (hi - lo)) * ih;
+
+const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.close).toFixed(1)}`).join(' ');
+const areaPath = n > 0 ? `${linePath} L${x(n - 1).toFixed(1)},${(PAD.t + ih).toFixed(1)} L${x(0).toFixed(1)},${(PAD.t + ih).toFixed(1)} Z` : '';
+const first = pts[0];
+const last = pts[n - 1];
+const up = last.close >= entry;
+const fmt = (v: number) => `${v.toFixed(2)} ${currency}`;
+const dateFmt = (d: string) => d || '—';
+---
+
+<div class="price-tracker" data-reveal>
+  <div class="price-tracker__head">
+    <span class="price-tracker__title">Price since my call</span>
+    <span class={`mono ${up ? 'up' : 'down'}`}>
+      {up ? '+' : ''}{(((last.close - entry) / entry) * 100).toFixed(1)}% · {fmt(last.close)}
+    </span>
+  </div>
+  <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Price chart since publish, entry ${fmt(entry)}, target ${fmt(target)}`} class="price-tracker__svg">
+    {style !== 'bars' && areaPath && style === 'area' && <path d={areaPath} class="pt-area" />}
+    {style !== 'bars' && <path d={linePath} class="pt-line" />}
+    {style === 'bars' && pts.map((p, i) => {
+      const bw = Math.max(2, iw / n - 4);
+      const bx = PAD.l + (n <= 1 ? iw / 2 : (i / (n - 1)) * iw) - bw / 2;
+      const by = y(p.close);
+      return <rect x={bx} y={by} width={bw} height={Math.max(1, PAD.t + ih - by)} rx={2} class={`pt-bar${p.close >= entry ? ' is-up' : ' is-down'}`}><title>{`${dateFmt(p.date)}: ${fmt(p.close)}`}</title></rect>;
+    })}
+    <line x1={PAD.l} x2={W - PAD.r} y1={y(target)} y2={y(target)} class="pt-target" stroke-dasharray="5 4" />
+    <circle cx={x(0)} cy={y(first.close)} r={3.5} class="pt-dot pt-dot--entry" />
+    <circle cx={x(n - 1)} cy={y(last.close)} r={4} class={`pt-dot ${up ? 'pt-dot--up' : 'pt-dot--down'}`} />
+    <text x={W - PAD.r} y={y(target) - 5} class="pt-tag" text-anchor="end">Target {fmt(target)}</text>
+    <text x={PAD.l + 2} y={H - 6} class="pt-tag">{dateFmt(first.date)}</text>
+    <text x={W - PAD.r - 2} y={H - 6} class="pt-tag" text-anchor="end">{dateFmt(last.date)}</text>
+  </svg>
+  <p class="price-tracker__legend dim">
+    <span class="mono">Entry {fmt(entry)}</span>
+    <span class="pt-swatch pt-swatch--entry"></span>
+    <span class="mono">{fmt(last.close)}</span>
+  </p>
+</div>

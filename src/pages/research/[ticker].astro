@@ -1,5 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
+import PriceTracker from '../../components/PriceTracker.astro';
+import { mdxComponents } from '../../lib/mdx-components';
 import { listCompanies, loadPrices } from '../../lib/companies';
 
 export function getStaticPaths() {
@@ -14,13 +16,23 @@ const upsidePct = meta.priceAtPublish > 0 ? ((meta.priceTarget / current - 1) * 
 const retPct = meta.priceAtPublish > 0 ? ((current / meta.priceAtPublish - 1) * 100) : 0;
 
 const themeStyle = `--theme-accent:${meta.theme.accent};--theme-accent-2:${meta.theme.accent2 ?? meta.theme.accent};`;
+const heroStyle = meta.theme.heroStyle ?? 'gradient';
+const chartStyle = (meta.theme as { chartStyle?: string }).chartStyle ?? 'area';
+
+const priceEntry = prices?.prices[company.ticker];
+const series = priceEntry?.series?.length
+  ? priceEntry.series
+  : [
+      { date: meta.publishDate, close: meta.priceAtPublish },
+      { date: prices?.asOf ?? meta.publishDate, close: current },
+    ];
 ---
 
 <Base title={`${meta.name} (${company.ticker})`} description={meta.thesis}>
   <div class="company-theme report" style={themeStyle}>
-    <section class="report-hero" data-hero={meta.theme.heroStyle ?? 'gradient'}>
+    <section class="report-hero" data-hero={heroStyle}>
       <div class="container">
-        <div class="report-hero__inner">
+        <div class="report-hero__inner" data-reveal>
           <div>
             <p class="report-hero__ticker mono">{company.ticker} · {meta.sector}</p>
             <h1>{meta.name}</h1>
@@ -54,7 +66,10 @@ const themeStyle = `--theme-accent:${meta.theme.accent};--theme-accent-2:${meta.
             <a class="btn btn--primary report-hero__cta" href={`/research/${company.ticker}/brief/`}>Short on time? Read the brief</a>
           </div>
         </div>
-        <p class="report-hero__meta dim">
+        <div data-reveal>
+          <PriceTracker series={series} entry={meta.priceAtPublish} target={meta.priceTarget} currency={meta.currency} style={chartStyle as 'area' | 'line' | 'bars'} />
+        </div>
+        <p class="report-hero__meta dim" data-reveal>
           Published {meta.publishDate} · Prices {prices ? `as of ${prices.asOf}` : 'unavailable'} · Returns in {meta.currency}
         </p>
       </div>
@@ -65,21 +80,21 @@ const themeStyle = `--theme-accent:${meta.theme.accent};--theme-accent-2:${meta.
         <nav class="report-toc" aria-label="Chapters">
           <p class="report-toc__title">On this page</p>
           {company.chapters.map((ch, i) => (
-            <a href={`#ch-${i}`}>{ch.title}</a>
+            <a href={`#ch-${i}`} data-toc={`ch-${i}`}>{ch.title}</a>
           ))}
-          {company.summary && <a href="#summary">Summary</a>}
+          {company.summary && <a href="#summary" data-toc="summary">Summary</a>}
         </nav>
         <article class="report-body">
           {company.chapters.map((ch, i) => (
-            <section class="report-chapter" id={`ch-${i}`}>
+            <section class="report-chapter" id={`ch-${i}`} data-reveal>
               <h2>{ch.title}</h2>
-              <ch.Content />
+              <ch.Content components={mdxComponents} />
             </section>
           ))}
           {company.summary && (
-            <section class="report-chapter" id="summary">
+            <section class="report-chapter" id="summary" data-reveal>
               <h2>Summary</h2>
-              <company.summary.Content />
+              <company.summary.Content components={mdxComponents} />
             </section>
           )}
           <section class="report-chapter">
@@ -93,12 +108,7 @@ const themeStyle = `--theme-accent:${meta.theme.accent};--theme-accent-2:${meta.
 </Base>
 
 <style>
-  .report-hero {
-    padding: var(--space-16) 0 var(--space-12);
-    background:
-      radial-gradient(60rem 30rem at 80% -10%, var(--accent-soft), transparent 60%),
-      var(--bg);
-  }
+  .report-hero { padding: var(--space-16) 0 var(--space-12); }
   .report-hero__inner {
     display: grid;
     grid-template-columns: 1fr minmax(16rem, 22rem);
@@ -108,6 +118,33 @@ const themeStyle = `--theme-accent:${meta.theme.accent};--theme-accent-2:${meta.
   .report-hero__ticker { color: var(--accent); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin: 0 0 var(--space-2); }
   .report-hero h1 { font-size: var(--text-4xl); margin: 0 0 var(--space-3); letter-spacing: -0.02em; }
   .report-hero__thesis { font-size: var(--text-lg); color: var(--text-dim); max-width: 36rem; margin: 0; }
+
+  /* Hero motifs — set per company via meta.json theme.heroStyle */
+  .report-hero[data-hero='gradient'] {
+    background:
+      radial-gradient(60rem 30rem at 80% -10%, var(--accent-soft), transparent 60%),
+      var(--bg);
+  }
+  .report-hero[data-hero='grid'] {
+    background:
+      linear-gradient(var(--border) 1px, transparent 1px) 0 0 / 3rem 3rem,
+      linear-gradient(90deg, var(--border) 1px, transparent 1px) 0 0 / 3rem 3rem,
+      radial-gradient(50rem 24rem at 70% -20%, var(--accent-soft), transparent 65%),
+      var(--bg);
+    background-blend-mode: normal;
+  }
+  .report-hero[data-hero='waves'] {
+    background:
+      radial-gradient(40rem 18rem at 15% 110%, var(--accent-soft), transparent 60%),
+      radial-gradient(50rem 22rem at 85% 100%, color-mix(in srgb, var(--accent-2) 12%, transparent), transparent 60%),
+      var(--bg);
+  }
+  .report-hero[data-hero='minimal'] {
+    background: var(--bg);
+  }
+  .report-hero[data-hero='minimal'] .report-hero__inner { border-bottom: 1px solid var(--border); padding-bottom: var(--space-8); }
+
+  .report-toc a.is-active { color: var(--accent); font-weight: 600; }
   .report-hero__panel { display: flex; flex-direction: column; gap: var(--space-2); }
   .report-hero__row { display: flex; justify-content: space-between; align-items: center; font-size: var(--text-sm); }
   .report-hero__cta { margin-top: var(--space-4); justify-content: center; }
@@ -134,3 +171,33 @@ const themeStyle = `--theme-accent:${meta.theme.accent};--theme-accent-2:${meta.
     .report-toc { position: static; flex-direction: row; flex-wrap: wrap; }
   }
 </style>
+
+<script>
+  // Scrollspy: highlight the chapter currently in view.
+  const links = document.querySelectorAll<HTMLAnchorElement>('.report-toc a[data-toc]');
+  const sections = [...links]
+    .map((a) => document.getElementById(a.dataset.toc!))
+    .filter((el): el is HTMLElement => el !== null);
+
+  if (sections.length && 'IntersectionObserver' in window) {
+    const visible = new Map<string, number>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) visible.set(e.target.id, e.intersectionRatio);
+          else visible.delete(e.target.id);
+        }
+        let best: string | null = null;
+        let bestRatio = -1;
+        for (const [id, ratio] of visible) {
+          if (ratio > bestRatio) { bestRatio = ratio; best = id; }
+        }
+        for (const a of links) {
+          a.classList.toggle('is-active', a.dataset.toc === best);
+        }
+      },
+      { rootMargin: '-20% 0px -70% 0px', threshold: [0, 0.25, 0.5, 1] }
+    );
+    sections.forEach((s) => observer.observe(s));
+  }
+</script>

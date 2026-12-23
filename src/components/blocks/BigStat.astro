@@ -1,0 +1,15 @@
+---
+interface Props {
+  value: string;
+  label: string;
+  sub?: string;
+  tone?: 'up' | 'down' | 'accent';
+}
+const { value, label, sub, tone } = Astro.props;
+---
+
+<div class="block-bigstat" data-reveal>
+  <div class={`block-bigstat__value${tone ? ` is-${tone}` : ''}`}>{value}</div>
+  <div class="block-bigstat__label">{label}</div>
+  {sub && <div class="block-bigstat__sub dim">{sub}</div>}
+</div>

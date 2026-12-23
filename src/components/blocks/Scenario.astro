@@ -1,0 +1,17 @@
+---
+interface Props {
+  label: string;
+  target?: string;
+  tone?: 'bull' | 'base' | 'bear';
+}
+const { label, target, tone = 'base' } = Astro.props;
+const toneClass = tone === 'bull' ? 'is-bull' : tone === 'bear' ? 'is-bear' : '';
+---
+
+<div class={`scenario ${toneClass}`}>
+  <div class="scenario__head">
+    <span class="scenario__label">{label}</span>
+    {target && <span class="scenario__target mono">{target}</span>}
+  </div>
+  <div class="scenario__body"><slot /></div>
+</div>

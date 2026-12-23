@@ -1,0 +1,11 @@
+---
+interface Props {
+  cite?: string;
+}
+const { cite } = Astro.props;
+---
+
+<blockquote class="pullquote" data-reveal>
+  <p><slot /></p>
+  {cite && <cite>{cite}</cite>}
+</blockquote>

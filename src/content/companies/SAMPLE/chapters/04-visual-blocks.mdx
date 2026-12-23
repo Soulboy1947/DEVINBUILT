@@ -1,0 +1,71 @@
+---
+title: Visual blocks (SAMPLE)
+---
+
+SAMPLE — this chapter demonstrates every reusable visual block. Delete it when writing real research.
+
+<BigStat value="+6.9%" label="Return since publish" sub="CAD 40.00 → 42.75" tone="up" />
+
+<PointCards>
+  <PointCard title="Point one">
+    SAMPLE — a short explanation of the first thesis point.
+  </PointCard>
+  <PointCard title="Point two">
+    SAMPLE — the second point, with <strong>inline formatting</strong> allowed.
+  </PointCard>
+  <PointCard title="Point three">
+    SAMPLE — the third point.
+  </PointCard>
+</PointCards>
+
+<ChartTakeaway
+  title="SAMPLE — illustrative quarterly revenue"
+  takeaway="Takeaway: SAMPLE — the chart should always end with the conclusion, not just the data."
+  unit="M"
+  data={[
+    { label: "Q1", value: 10 },
+    { label: "Q2", value: 12 },
+    { label: "Q3", value: 11 },
+    { label: "Q4", value: 15 },
+  ]}
+  highlight={3}
+/>
+
+<Timeline>
+  <TimelineItem date="2025-01" title="SAMPLE — first milestone">
+    What happened, why it matters.
+  </TimelineItem>
+  <TimelineItem date="2025-06" title="SAMPLE — second milestone">
+    Next step in the story.
+  </TimelineItem>
+  <TimelineItem date="2026-01" title="SAMPLE — upcoming catalyst">
+    What to watch for.
+  </TimelineItem>
+</Timeline>
+
+<CompareTable
+  headers={["Metric", "Sample Industries", "Peer SAMPLE"]}
+  rows={[
+    ["Revenue growth", "12%", "8%"],
+    ["Operating margin", "22%", "18%"],
+    ["Price target", "CAD 55.00", "CAD 40.00"],
+  ]}
+/>
+
+<BullBaseBear>
+  <Scenario label="Bull" target="CAD 70" tone="bull">
+    SAMPLE — everything goes right.
+  </Scenario>
+  <Scenario label="Base" target="CAD 55">
+    SAMPLE — thesis plays out on schedule.
+  </Scenario>
+  <Scenario label="Bear" target="CAD 32" tone="bear">
+    SAMPLE — key assumption breaks.
+  </Scenario>
+</BullBaseBear>
+
+<PullQuote cite="— SAMPLE">
+  The best research answers one question first: what does the market believe that is wrong?
+</PullQuote>
+
+<Figure alt="SAMPLE placeholder image" caption="SAMPLE — images go in /public and are referenced by absolute path." />

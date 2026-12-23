@@ -1,0 +1,15 @@
+---
+interface Props {
+  date: string;
+  title: string;
+}
+const { date, title } = Astro.props;
+---
+
+<li class="timeline__item">
+  <span class="timeline__date mono">{date}</span>
+  <div>
+    <h3>{title}</h3>
+    <div class="timeline__body"><slot /></div>
+  </div>
+</li>
