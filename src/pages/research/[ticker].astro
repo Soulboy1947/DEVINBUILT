@@ -10,6 +10,7 @@ export function getStaticPaths() {
 }
 
 const { company } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const { meta } = company;
 const prices = loadPrices();
 const current = prices?.prices[company.ticker]?.price ?? meta.priceAtPublish;
@@ -64,7 +65,7 @@ const series = priceEntry?.series?.length
               <span class="dim">Upside to target</span>
               <span class={`mono ${upsidePct >= 0 ? 'up' : 'down'}`}>{upsidePct >= 0 ? '+' : ''}{upsidePct.toFixed(1)}%</span>
             </div>
-            <a class="btn btn--primary report-hero__cta" href={`/research/${company.ticker}/brief/`}>Short on time? Read the brief</a>
+            <a class="btn btn--primary report-hero__cta" href={`${base}research/${company.ticker}/brief/`}>Short on time? Read the brief</a>
           </div>
         </div>
         <div data-reveal>

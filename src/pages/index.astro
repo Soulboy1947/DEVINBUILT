@@ -4,6 +4,8 @@ import PortfolioChart from '../components/PortfolioChart.astro';
 import { listCompanies, loadPrices } from '../lib/companies';
 import { buildPortfolio } from '../lib/portfolio';
 
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+
 const companies = listCompanies();
 const prices = loadPrices();
 const pf = buildPortfolio(companies, prices);
@@ -99,7 +101,7 @@ const signed = (v: number) => (v >= 0 ? `+${v.toFixed(1)}` : v.toFixed(1));
           const r = ret(c.meta.priceAtPublish, price);
           const upside = ret(price, c.meta.priceTarget);
           return (
-            <a class="card company-card" href={`/research/${c.ticker}/`}>
+            <a class="card company-card" href={`${base}research/${c.ticker}/`}>
               <div class="company-card__top">
                 <span class="company-card__ticker mono">{c.ticker}</span>
                 <span class={`badge badge--${c.meta.rating.toLowerCase()}`}>{c.meta.rating}</span>
