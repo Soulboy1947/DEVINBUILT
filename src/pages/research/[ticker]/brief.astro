@@ -1,8 +1,9 @@
 ---
 import Base from '../../../layouts/Base.astro';
+import PriceTracker from '../../../components/PriceTracker.astro';
 import { listCompanies, loadPrices } from '../../../lib/companies';
+import { runValuation, type CompanyModel } from '../../../lib/valuation';
 
-// Brief page is fleshed out in Phase 5; same path list as the report page.
 export function getStaticPaths() {
   return listCompanies().map((c) => ({ params: { ticker: c.ticker }, props: { company: c } }));
 }
@@ -12,34 +13,184 @@ const { meta } = company;
 const prices = loadPrices();
 const current = prices?.prices[company.ticker]?.price ?? meta.priceAtPublish;
 const upsidePct = ((meta.priceTarget / current - 1) * 100);
+const retPct = meta.priceAtPublish > 0 ? ((current / meta.priceAtPublish - 1) * 100) : 0;
+
 const themeStyle = `--theme-accent:${meta.theme.accent};--theme-accent-2:${meta.theme.accent2 ?? meta.theme.accent};`;
+const chartStyle = meta.theme.chartStyle ?? 'area';
+
+const priceEntry = prices?.prices[company.ticker];
+const series = priceEntry?.series?.length
+  ? priceEntry.series
+  : [
+      { date: meta.publishDate, close: meta.priceAtPublish },
+      { date: prices?.asOf ?? meta.publishDate, close: current },
+    ];
+
+// Valuation snapshot — build-time DCF, no visitor editing on the brief.
+const model = company.model as CompanyModel;
+const valBase = runValuation(model);
+const valBull = runValuation(model, 'bull');
+const valBear = runValuation(model, 'bear');
+const valRow = (label: string, r: typeof valBase) =>
+  r?.ok
+    ? { label, perShare: r.perShare, upside: current > 0 ? (r.perShare / current - 1) * 100 : null }
+    : null;
+const valRows = [valRow('Base', valBase), valRow('Bull', valBull), valRow('Bear', valBear)].filter(
+  (r): r is NonNullable<typeof r> => r !== null
+);
+
+const thesisPoints = (meta.brief?.thesisPoints ?? []).slice(0, 3);
+const risks = (meta.brief?.risks ?? []).slice(0, 3);
 ---
 
 <Base title={`${meta.name} — Brief`} description={meta.thesis}>
-  <div class="company-theme" style={themeStyle}>
-    <section class="section">
-      <div class="container brief">
-        <a href={`/research/${company.ticker}/`} class="dim">← Full report</a>
-        <h1>{meta.name} <span class="mono dim">({company.ticker})</span></h1>
-        <p class="lead">{meta.thesis}</p>
-        <div class="brief__grid">
-          <div class="card"><span class="dim">Rating</span><div><span class={`badge badge--${meta.rating.toLowerCase()}`}>{meta.rating}</span></div></div>
-          <div class="card"><span class="dim">Price target</span><div class="mono">{meta.priceTarget.toFixed(2)} {meta.currency}</div></div>
-          <div class="card"><span class="dim">Current</span><div class="mono">{current.toFixed(2)} {meta.currency}</div></div>
-          <div class="card"><span class="dim">Upside</span><div class={`mono ${upsidePct >= 0 ? 'up' : 'down'}`}>{upsidePct >= 0 ? '+' : ''}{upsidePct.toFixed(1)}%</div></div>
+  <div class="company-theme brief" style={themeStyle}>
+    <section class="brief-hero">
+      <div class="container">
+        <a href={`/research/${company.ticker}/`} class="brief-hero__back">← Full report</a>
+        <p class="brief-hero__ticker mono">{company.ticker} · {meta.sector}</p>
+        <h1>{meta.name}</h1>
+        <p class="brief-hero__thesis">{meta.thesis}</p>
+      </div>
+    </section>
+
+    <section class="section section--tight">
+      <div class="container">
+        <dl class="stats-grid">
+          <div class="stat"><dt>Rating</dt><dd><span class={`badge badge--${meta.rating.toLowerCase()}`}>{meta.rating}</span></dd></div>
+          <div class="stat"><dt>Price target</dt><dd class="mono">{meta.priceTarget.toFixed(2)} {meta.currency}</dd></div>
+          <div class="stat"><dt>Current</dt><dd class="mono">{current.toFixed(2)} {meta.currency}</dd></div>
+          <div class="stat"><dt>Return since publish</dt><dd class={`mono ${retPct >= 0 ? 'up' : 'down'}`}>{retPct >= 0 ? '+' : ''}{retPct.toFixed(1)}%</dd></div>
+          <div class="stat"><dt>Upside to target</dt><dd class={`mono ${upsidePct >= 0 ? 'up' : 'down'}`}>{upsidePct >= 0 ? '+' : ''}{upsidePct.toFixed(1)}%</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="section section--tight">
+      <div class="container brief__cols">
+        {thesisPoints.length > 0 && (
+          <div>
+            <h2 class="section-title">Thesis in 3 points</h2>
+            <ol class="brief__points">
+              {thesisPoints.map((p) => <li>{p}</li>)}
+            </ol>
+          </div>
+        )}
+        {risks.length > 0 && (
+          <div>
+            <h2 class="section-title">Top risks</h2>
+            <ul class="brief__points brief__points--risks">
+              {risks.map((r) => <li>{r}</li>)}
+            </ul>
+          </div>
+        )}
+      </div>
+    </section>
+
+    <section class="section section--tight">
+      <div class="container" style="max-width: 52rem;">
+        <h2 class="section-title">Price since my call</h2>
+        <PriceTracker series={series} entry={meta.priceAtPublish} target={meta.priceTarget} currency={meta.currency} style={chartStyle} />
+      </div>
+    </section>
+
+    {valRows.length > 0 && (
+      <section class="section section--tight">
+        <div class="container" style="max-width: 52rem;">
+          <h2 class="section-title">Valuation snapshot</h2>
+          <div class="card brief__val">
+            <table>
+              <thead>
+                <tr><th>Scenario</th><th>Per share</th><th>vs current</th></tr>
+              </thead>
+              <tbody>
+                {valRows.map((r) => (
+                  <tr>
+                    <td>{r.label}</td>
+                    <td class="mono">{r.perShare.toFixed(2)} {meta.currency}</td>
+                    <td class={`mono ${r.upside != null && r.upside >= 0 ? 'up' : 'down'}`}>
+                      {r.upside != null ? `${r.upside >= 0 ? '+' : ''}${r.upside.toFixed(1)}%` : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p class="dim brief__val-note">
+              5-year FCFF DCF on my published assumptions. Interactive model, sensitivity grid and Excel export are in the
+              {' '}<a href={`/research/${company.ticker}/#valuation`}>full report</a>.
+            </p>
+          </div>
         </div>
-        {company.summary && <div class="brief__summary"><company.summary.Content /></div>}
-        <p class="dim" style="font-size: var(--text-sm);">SAMPLE brief — full brief layout arrives in Phase 5. Data as of {prices?.asOf ?? 'n/a'}.</p>
+      </section>
+    )}
+
+    {company.summary && (
+      <section class="section section--tight">
+        <div class="container brief__summary">
+          <h2 class="section-title">Summary</h2>
+          <company.summary.Content />
+        </div>
+      </section>
+    )}
+
+    <section class="section section--tight brief__cta-section">
+      <div class="container" style="max-width: 52rem; text-align: center;">
+        <a class="btn btn--primary" href={`/research/${company.ticker}/`}>Read the full report</a>
+        <p class="dim" style="font-size: var(--text-sm); margin-top: var(--space-4);">
+          Published {meta.publishDate} · Prices {prices ? `as of ${prices.asOf}` : 'unavailable'} · Returns in {meta.currency}
+        </p>
       </div>
     </section>
   </div>
 </Base>
 
 <style>
-  .brief { max-width: 46rem; }
-  .brief h1 { font-size: var(--text-3xl); margin: var(--space-4) 0 var(--space-2); }
-  .lead { font-size: var(--text-lg); color: var(--text-dim); }
-  .brief__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-3); margin: var(--space-8) 0; }
-  .brief__grid .card { display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--text-sm); }
-  .brief__summary { margin-top: var(--space-6); }
+  .brief-hero { padding: var(--space-12) 0 var(--space-8); }
+  .brief-hero__back { font-size: var(--text-sm); color: var(--text-dim); }
+  .brief-hero__back:hover { color: var(--accent); }
+  .brief-hero__ticker {
+    color: var(--accent);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin: var(--space-6) 0 var(--space-2);
+  }
+  .brief-hero h1 { font-size: var(--text-3xl); margin: 0 0 var(--space-2); letter-spacing: -0.02em; }
+  .brief-hero__thesis { font-size: var(--text-lg); color: var(--text-dim); max-width: 40rem; margin: 0; }
+  .section--tight { padding-top: 0; padding-bottom: var(--space-12); }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: var(--space-4);
+  }
+  .stat {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: var(--space-4);
+  }
+  .stat dt {
+    font-size: var(--text-xs);
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: var(--space-1);
+  }
+  .stat dd { margin: 0; font-size: var(--text-lg); font-weight: 600; }
+
+  .brief__cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--space-8);
+  }
+  .brief__cols .section-title { font-size: var(--text-xl); }
+  .brief__points { margin: 0; padding-left: var(--space-5, 1.25rem); display: flex; flex-direction: column; gap: var(--space-3); }
+  .brief__points li { color: var(--text); }
+  .brief__points--risks li { color: var(--text-dim); }
+
+  .brief__val-note { margin: var(--space-4) 0 0; font-size: var(--text-sm); }
+  .brief__summary { max-width: 46rem; }
+  .brief__summary :global(h2) { font-size: var(--text-xl); }
 </style>

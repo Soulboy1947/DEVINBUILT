@@ -1,0 +1,29 @@
+{
+  "name": "Sample Grid Energy",
+  "sector": "Energy / Utilities",
+  "rating": "Hold",
+  "publishDate": "2025-11-03",
+  "priceAtPublish": 62.5,
+  "priceTarget": 58.0,
+  "currency": "USD",
+  "weight": 1.0,
+  "thesis": "SAMPLE — a fictional regulated utility used to demonstrate a second, very different theme. Replace with a real thesis.",
+  "theme": {
+    "accent": "#e8930c",
+    "accent2": "#f4c05e",
+    "heroStyle": "waves",
+    "chartStyle": "bars"
+  },
+  "brief": {
+    "thesisPoints": [
+      "SAMPLE — regulated cash flows provide a visible floor under the dividend.",
+      "SAMPLE — grid-modernization capex could re-rate the multiple if approved.",
+      "SAMPLE — valuation already sits near my base-case DCF estimate."
+    ],
+    "risks": [
+      "SAMPLE — rate-case outcomes are outside management's control.",
+      "SAMPLE — fuel-cost pass-through lags can compress margins for a quarter.",
+      "SAMPLE — heavy capex may force equity issuance, diluting per-share value."
+    ]
+  }
+}

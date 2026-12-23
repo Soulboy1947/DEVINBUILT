@@ -5,6 +5,7 @@ export interface Theme {
   accent: string;
   accent2?: string;
   heroStyle?: 'gradient' | 'grid' | 'waves' | 'minimal';
+  chartStyle?: 'area' | 'line' | 'bars';
 }
 
 export interface CompanyMeta {
@@ -19,6 +20,10 @@ export interface CompanyMeta {
   thesis: string; // one-line thesis for the hero
   theme: Theme;
   heroStyle?: string;
+  brief?: {
+    thesisPoints?: string[]; // up to 3, shown on the brief page
+    risks?: string[]; // up to 3, shown on the brief page
+  };
 }
 
 export interface Chapter {

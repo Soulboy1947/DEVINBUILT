@@ -3,10 +3,63 @@ import Base from '../layouts/Base.astro';
 ---
 
 <Base title="About">
-  <section class="section">
-    <div class="container" style="max-width: 46rem;">
+  <section class="about-hero">
+    <div class="container">
       <h1>About</h1>
-      <p class="dim">Placeholder — the About page (projects, other work, resume, contact) is built in Phase 5.</p>
+      <p class="lead dim">
+        SAMPLE — a short paragraph about who you are and why equity research. One or two sentences a recruiter can read in five seconds.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container about__grid">
+      <div class="card">
+        <h2 class="about__h">Projects</h2>
+        <ul class="about__list">
+          <li><strong>SAMPLE</strong> — this portfolio. Equity research published as a static site, with a valuation module and daily price tracking.</li>
+          <li><strong>SAMPLE</strong> — another project. Replace with a real link and a one-line description.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2 class="about__h">Other work</h2>
+        <ul class="about__list">
+          <li><strong>SAMPLE</strong> — coursework, internships, or side projects worth showing.</li>
+          <li><strong>SAMPLE</strong> — anything that shows how you think about markets or technology.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container about__cta">
+      <a class="btn btn--primary" href="#">Resume (PDF) — SAMPLE link</a>
+      <p class="dim about__contact">
+        Contact: <a href="mailto:you@example.com">you@example.com</a> ·
+        <a href="https://example.com">example.com</a> ·
+        <a href="https://github.com/you">github.com/you</a>
+      </p>
+      <p class="dim about__note">
+        All SAMPLE content — replace with your real details before publishing.
+      </p>
     </div>
   </section>
 </Base>
+
+<style>
+  .about-hero { padding: var(--space-16) 0 var(--space-8); }
+  .about-hero h1 { font-size: var(--text-4xl); margin: 0 0 var(--space-4); letter-spacing: -0.02em; }
+  .lead { font-size: var(--text-lg); max-width: 42rem; margin: 0; }
+  .section--tight { padding-top: 0; padding-bottom: var(--space-12); }
+  .about__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: var(--space-4);
+  }
+  .about__h { font-size: var(--text-lg); margin: 0 0 var(--space-4); }
+  .about__list { margin: 0; padding-left: var(--space-5, 1.25rem); display: flex; flex-direction: column; gap: var(--space-3); }
+  .about__list li { color: var(--text-dim); font-size: var(--text-sm); }
+  .about__cta { text-align: center; }
+  .about__contact { margin-top: var(--space-4); font-size: var(--text-sm); }
+  .about__note { margin-top: var(--space-3); font-size: var(--text-xs); }
+</style>

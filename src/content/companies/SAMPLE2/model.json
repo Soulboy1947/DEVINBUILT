@@ -1,0 +1,25 @@
+{
+  "method": "dcf",
+  "note": "SAMPLE placeholder — all figures are fictional. Replace with a real model before publishing.",
+  "assumptions": {
+    "fcffYear1": 2400000000,
+    "growthRate": 0.035,
+    "growthYears": 5,
+    "wacc": 0.075,
+    "terminalGrowth": 0.025,
+    "sharesOutstanding": 950000000,
+    "netDebt": 14000000000
+  },
+  "scenarios": {
+    "bull": {
+      "growthRate": 0.05,
+      "terminalGrowth": 0.03,
+      "wacc": 0.07
+    },
+    "bear": {
+      "growthRate": 0.02,
+      "terminalGrowth": 0.02,
+      "wacc": 0.085
+    }
+  }
+}

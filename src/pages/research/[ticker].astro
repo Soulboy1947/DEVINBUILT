@@ -18,7 +18,7 @@ const retPct = meta.priceAtPublish > 0 ? ((current / meta.priceAtPublish - 1) * 
 
 const themeStyle = `--theme-accent:${meta.theme.accent};--theme-accent-2:${meta.theme.accent2 ?? meta.theme.accent};`;
 const heroStyle = meta.theme.heroStyle ?? 'gradient';
-const chartStyle = (meta.theme as { chartStyle?: string }).chartStyle ?? 'area';
+const chartStyle = meta.theme.chartStyle ?? 'area';
 
 const priceEntry = prices?.prices[company.ticker];
 const series = priceEntry?.series?.length

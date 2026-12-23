@@ -1,6 +1,6 @@
 {
   "name": "Sample Industries",
-  "sector": "Sample Sector",
+  "sector": "Sample Software",
   "rating": "Buy",
   "publishDate": "2025-12-15",
   "priceAtPublish": 40.0,
@@ -11,6 +11,19 @@
   "theme": {
     "accent": "#2fbf71",
     "accent2": "#8fd3ae",
-    "heroStyle": "gradient"
+    "heroStyle": "gradient",
+    "chartStyle": "area"
+  },
+  "brief": {
+    "thesisPoints": [
+      "SAMPLE — thesis point one for the brief page.",
+      "SAMPLE — thesis point two for the brief page.",
+      "SAMPLE — thesis point three for the brief page."
+    ],
+    "risks": [
+      "SAMPLE — risk one for the brief page.",
+      "SAMPLE — risk two for the brief page.",
+      "SAMPLE — risk three for the brief page."
+    ]
   }
 }
