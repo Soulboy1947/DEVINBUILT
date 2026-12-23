@@ -1,0 +1,368 @@
+---
+import type { CompanyModel } from '../lib/valuation';
+
+interface Props {
+  model: CompanyModel;
+  currency: string;
+  price: number; // current price, for upside calc
+  title?: string;
+}
+const { model, currency, price, title = 'Valuation' } = Astro.props;
+
+const hasDcf = model?.method === 'dcf' && !!model.assumptions;
+const config = hasDcf
+  ? JSON.stringify({ model, currency, price, title }).replace(/</g, '\\u003c')
+  : '';
+---
+
+{hasDcf && (
+  <div class="valuation" data-valuation data-config={config}>
+    <noscript><p class="dim">Enable JavaScript to interact with the valuation model. The published assumptions are in <code>model.json</code>.</p></noscript>
+  </div>
+)}
+
+<script>
+  import {
+    resolveAssumptions,
+    runDcf,
+    sensitivityGridFor,
+    type DcfAssumptions,
+    type CompanyModel,
+    type DcfResult,
+  } from '../lib/valuation';
+  import { buildDcfWorkbookXml } from '../lib/dcf-export';
+
+  interface Config {
+    model: CompanyModel;
+    currency: string;
+    price: number;
+    title: string;
+  }
+
+  const EDITABLE: { key: keyof DcfAssumptions; label: string; pct?: boolean; int?: boolean }[] = [
+    { key: 'fcffYear1', label: 'FCFF, year 1' },
+    { key: 'growthRate', label: 'Growth (explicit)', pct: true },
+    { key: 'growthYears', label: 'Forecast years', int: true },
+    { key: 'wacc', label: 'WACC', pct: true },
+    { key: 'terminalGrowth', label: 'Terminal growth', pct: true },
+    { key: 'netDebt', label: 'Net debt' },
+    { key: 'sharesOutstanding', label: 'Shares outstanding' },
+  ];
+
+  const fmtMoney = (v: number, currency: string) =>
+    `${v < 0 ? '-' : ''}${Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 2 })} ${currency}`;
+  const fmtCompact = (v: number) => {
+    const abs = Math.abs(v);
+    const sign = v < 0 ? '-' : '';
+    if (abs >= 1e9) return `${sign}${(abs / 1e9).toFixed(2)}B`;
+    if (abs >= 1e6) return `${sign}${(abs / 1e6).toFixed(1)}M`;
+    if (abs >= 1e3) return `${sign}${(abs / 1e3).toFixed(1)}k`;
+    return `${sign}${abs.toFixed(2)}`;
+  };
+
+  function mount(root: HTMLElement) {
+    const cfg = JSON.parse(root.dataset.config || '{}') as Config;
+    const { model, currency, price } = cfg;
+    const published = resolveAssumptions(model);
+    if (!published) {
+      root.innerHTML = '<p class="dim">Valuation model is incomplete — check model.json.</p>';
+      return;
+    }
+
+    const scenarioNames = Object.keys(model.scenarios ?? {});
+    let scenario: string | undefined = scenarioNames.includes('base') ? 'base' : undefined;
+    let working: DcfAssumptions = { ...published };
+
+    const scenarioFor = (name?: string) => resolveAssumptions(model, name) ?? published;
+    const isDirty = () => JSON.stringify(working) !== JSON.stringify(scenarioFor(scenario));
+
+    const paintOutputs = () => {
+      const result = runDcf(working);
+      const statsEl = root.querySelector<HTMLElement>('[data-val-stats]');
+      const chartEl = root.querySelector<HTMLElement>('[data-val-chart]');
+      const tableEl = root.querySelector<HTMLElement>('[data-val-table]');
+      const sensEl = root.querySelector<HTMLElement>('[data-val-sens]');
+      if (!statsEl || !chartEl || !tableEl || !sensEl) return;
+
+      const upside = result.ok && price > 0 ? (result.perShare / price - 1) * 100 : null;
+      statsEl.innerHTML = result.ok
+        ? `<div class="val-stats">
+            <div class="val-stat"><span class="dim">Per share (${currency})</span><strong class="mono">${fmtMoney(result.perShare, currency)}</strong></div>
+            <div class="val-stat"><span class="dim">vs current ${fmtMoney(price, currency)}</span><strong class="mono ${upside! >= 0 ? 'up' : 'down'}">${upside!.toFixed(1)}%</strong></div>
+            <div class="val-stat"><span class="dim">Enterprise value</span><strong class="mono">${fmtCompact(result.enterpriseValue)} ${currency}</strong></div>
+            <div class="val-stat"><span class="dim">Equity value</span><strong class="mono">${fmtCompact(result.equityValue)} ${currency}</strong></div>
+          </div>`
+        : `<p class="val-error">${result.error}</p>`;
+
+      chartEl.innerHTML = result.ok ? chartSvg(result, currency) : '';
+      tableEl.innerHTML = result.ok ? forecastTable(result, working, currency) : '';
+
+      const waccVals = [-0.01, -0.005, 0, 0.005, 0.01]
+        .map((d) => Math.round((working.wacc + d) * 10000) / 10000)
+        .filter((v) => v > working.terminalGrowth);
+      const gVals = [-0.005, 0, 0.005]
+        .map((d) => Math.round((working.terminalGrowth + d) * 10000) / 10000)
+        .filter((v) => v < working.wacc);
+      const grid = result.ok ? sensitivityGridFor(working, waccVals, gVals) : null;
+      sensEl.innerHTML =
+        grid && grid.values.length
+          ? `<div class="val-table-wrap"><table class="val-table val-sens">
+              <thead><tr><th>WACC \\ g</th>${grid.growth.map((g) => `<th>${(g * 100).toFixed(1)}%</th>`).join('')}</tr></thead>
+              <tbody>
+                ${grid.wacc
+                  .map(
+                    (w, i) =>
+                      `<tr><th>${(w * 100).toFixed(1)}%</th>${grid.values[i]
+                        .map(
+                          (v, j) =>
+                            `<td class="mono${v !== null && Math.abs(v - result.perShare) < 0.005 && Math.abs(w - working.wacc) < 1e-9 && Math.abs(grid.growth[j] - working.terminalGrowth) < 1e-9 ? ' is-base' : ''}">${v === null ? '—' : fmtCompact(v)}</td>`
+                        )
+                        .join('')}</tr>`
+                  )
+                  .join('')}
+              </tbody>
+            </table></div>
+            <p class="dim val-note">Per-share value (${currency}) across WACC and terminal growth. Highlighted cell = current inputs.</p>`
+          : '';
+    };
+
+    const paintScenarios = () => {
+      const wrap = root.querySelector<HTMLElement>('[data-val-scenarios]');
+      if (!wrap) return;
+      const names = ['base', ...scenarioNames.filter((s) => s !== 'base')];
+      wrap.innerHTML = names
+        .map((s) => {
+          const active = scenario === s || (!scenario && s === 'base');
+          const label = s === 'base' ? 'Base' : s[0].toUpperCase() + s.slice(1);
+          return `<button type="button" class="btn btn--ghost val-scenario${active ? ' is-active' : ''}" data-scenario="${s}">${label}</button>`;
+        })
+        .join('');
+      wrap.querySelectorAll<HTMLButtonElement>('.val-scenario').forEach((b) => {
+        b.addEventListener('click', () => {
+          scenario = b.dataset.scenario === 'base' && !scenarioNames.includes('base') ? undefined : b.dataset.scenario;
+          working = { ...scenarioFor(scenario) };
+          syncInputs();
+          paintScenarios();
+          paintOutputs();
+          syncReset();
+        });
+      });
+    };
+
+    const syncInputs = () => {
+      root.querySelectorAll<HTMLInputElement>('.val-field input').forEach((inp) => {
+        const key = inp.dataset.key as keyof DcfAssumptions;
+        const raw = working[key] ?? 0;
+        inp.value = String(inp.dataset.pct === '1' ? raw * 100 : raw);
+      });
+    };
+
+    const syncReset = () => {
+      const btn = root.querySelector<HTMLButtonElement>('#val-reset');
+      if (btn) btn.disabled = !isDirty();
+    };
+
+    // --- static shell ---
+    const inputs = EDITABLE.map(({ key, label, pct, int }) => {
+      const raw = working[key] ?? 0;
+      const shown = pct ? raw * 100 : raw;
+      return `<label class="val-field"><span>${label}</span>
+        <input type="number" step="any" data-key="${key}" data-pct="${pct ? 1 : 0}" data-int="${int ? 1 : 0}" value="${shown}"></label>`;
+    }).join('');
+
+    root.innerHTML = `
+      <div class="val-head">
+        <div>
+          <h3 class="val-title">${cfg.title} — DCF</h3>
+          <p class="dim val-sub">5-year FCFF, Gordon-growth terminal value. Visitor edits are temporary; published assumptions live in <code>model.json</code>.</p>
+        </div>
+        <div class="val-actions">
+          <div class="val-scenarios" data-val-scenarios></div>
+          <button type="button" class="btn btn--ghost" id="val-reset">Reset to my assumptions</button>
+          <button type="button" class="btn btn--primary" id="val-xls">Download Excel</button>
+        </div>
+      </div>
+      <div class="val-grid">
+        <div class="val-fields">${inputs}</div>
+        <div data-val-stats></div>
+      </div>
+      <div data-val-chart></div>
+      <div data-val-table></div>
+      <div data-val-sens></div>
+      ${model.note ? `<p class="dim val-note">${model.note}</p>` : ''}`;
+
+    root.querySelectorAll<HTMLInputElement>('.val-field input').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const key = inp.dataset.key as keyof DcfAssumptions;
+        let v = parseFloat(inp.value);
+        if (Number.isNaN(v)) return;
+        if (inp.dataset.pct === '1') v /= 100;
+        if (inp.dataset.int === '1') v = Math.round(v);
+        working = { ...working, [key]: v };
+        paintOutputs();
+        syncReset();
+      });
+    });
+
+    root.querySelector<HTMLButtonElement>('#val-reset')?.addEventListener('click', () => {
+      working = { ...published };
+      scenario = undefined;
+      syncInputs();
+      paintScenarios();
+      paintOutputs();
+      syncReset();
+    });
+
+    root.querySelector<HTMLButtonElement>('#val-xls')?.addEventListener('click', () => {
+      const xml = buildDcfWorkbookXml(working, { title: cfg.title, price });
+      const blob = new Blob([xml], { type: 'application/vnd.ms-excel' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${cfg.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-dcf.xls`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    paintScenarios();
+    paintOutputs();
+    syncReset();
+  }
+
+  function forecastTable(result: DcfResult, a: DcfAssumptions, currency: string) {
+    if (!result.ok) return '';
+    return `<div class="val-table-wrap"><table class="val-table">
+      <thead><tr><th>Year</th><th>FCFF</th><th>PV (FCFF)</th></tr></thead>
+      <tbody>
+        ${result.rows
+          .map(
+            (r) =>
+              `<tr><td>${r.year}</td><td class="mono">${fmtCompact(r.fcff)}</td><td class="mono">${fmtCompact(r.pv)}</td></tr>`
+          )
+          .join('')}
+        <tr class="val-subtotal"><td colspan="2">PV of explicit FCFF</td><td class="mono">${fmtCompact(result.pvExplicit)}</td></tr>
+        <tr><td colspan="2">Terminal value (end yr ${a.growthYears})</td><td class="mono">${fmtCompact(result.terminalValue)}</td></tr>
+        <tr><td colspan="2">PV of terminal value</td><td class="mono">${fmtCompact(result.pvTerminal)}</td></tr>
+        <tr class="val-total"><td colspan="2">Enterprise value</td><td class="mono">${fmtCompact(result.enterpriseValue)}</td></tr>
+        <tr><td colspan="2">Less: net debt</td><td class="mono">-${fmtCompact(a.netDebt ?? 0)}</td></tr>
+        <tr class="val-total"><td colspan="2">Equity value</td><td class="mono">${fmtCompact(result.equityValue)}</td></tr>
+        <tr class="val-total"><td colspan="2">Per share</td><td class="mono">${fmtMoney(result.perShare, currency)}</td></tr>
+      </tbody>
+    </table></div>`;
+  }
+
+  function chartSvg(result: DcfResult, currency: string) {
+    if (!result.ok) return '';
+    const W = 720;
+    const H = 220;
+    const PAD = { t: 30, r: 12, b: 28, l: 52 };
+    const iw = W - PAD.l - PAD.r;
+    const ih = H - PAD.t - PAD.b;
+    const vals = result.rows.map((r) => r.fcff);
+    const max = Math.max(...vals, 1);
+    const n = vals.length;
+    const gap = iw / n;
+    const bw = Math.min(48, gap * 0.55);
+    const y = (v: number) => PAD.t + ih - (v / max) * ih;
+    const bars = result.rows
+      .map((r, i) => {
+        const x = PAD.l + i * gap + (gap - bw) / 2;
+        const bh = Math.max(2, PAD.t + ih - y(r.fcff));
+        return `<rect x="${x.toFixed(1)}" y="${y(r.fcff).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" class="val-bar"><title>Year ${r.year}: FCFF ${fmtCompact(r.fcff)} ${currency}</title></rect>
+          <text x="${(x + bw / 2).toFixed(1)}" y="${(y(r.fcff) - 6).toFixed(1)}" class="val-bar-label" text-anchor="middle">${fmtCompact(r.fcff)}</text>
+          <text x="${(PAD.l + i * gap + gap / 2).toFixed(1)}" y="${H - 8}" class="val-axis" text-anchor="middle">Y${r.year}</text>`;
+      })
+      .join('');
+    return `<figure class="val-chart" data-reveal>
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Projected FCFF by year, with terminal value noted">
+        <line x1="${PAD.l}" x2="${W - PAD.r}" y1="${PAD.t + ih}" y2="${PAD.t + ih}" class="val-axis-line" />
+        ${bars}
+        <text x="${PAD.l + 4}" y="${PAD.t - 10}" class="val-tv-note">Terminal value ${fmtCompact(result.terminalValue)} ${currency} (end of explicit period)</text>
+      </svg>
+      <figcaption class="dim">Projected unlevered FCF. The terminal value is shown undiscounted; the table discounts it back to today.</figcaption>
+    </figure>`;
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-valuation]').forEach(mount);
+</script>
+
+<style>
+  .valuation {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg, 16px);
+    padding: var(--space-6);
+    margin: var(--space-6) 0;
+    background: var(--surface, rgba(255, 255, 255, 0.02));
+  }
+  .val-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+    margin-bottom: var(--space-5);
+  }
+  .val-title { margin: 0 0 var(--space-1); font-size: var(--text-xl); }
+  .val-sub { margin: 0; font-size: var(--text-sm); max-width: 34rem; }
+  .val-actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+  .val-scenarios { display: flex; gap: var(--space-1); }
+  .val-scenario.is-active { border-color: var(--accent); color: var(--accent); }
+
+  .val-grid {
+    display: grid;
+    grid-template-columns: minmax(16rem, 22rem) 1fr;
+    gap: var(--space-6);
+    align-items: start;
+  }
+  .val-fields { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+  .val-field { display: flex; flex-direction: column; gap: 4px; font-size: var(--text-sm); color: var(--text-dim); }
+  .val-field input {
+    font: inherit;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+  }
+  .val-field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .val-stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+  .val-stat {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: var(--space-3) var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .val-stat strong { font-size: var(--text-lg); }
+  .val-error { color: #e5534b; }
+
+  .val-chart { margin: var(--space-6) 0; }
+  .val-chart svg { width: 100%; height: auto; display: block; }
+  .val-bar { fill: var(--accent); opacity: 0.85; }
+  .val-bar-label { fill: var(--text-dim); font-size: 10px; }
+  .val-axis { fill: var(--text-faint); font-size: 11px; }
+  .val-axis-line { stroke: var(--border); stroke-width: 1; }
+  .val-tv-note { fill: var(--text-faint); font-size: 11px; }
+  .val-chart figcaption { margin-top: var(--space-2); font-size: var(--text-sm); }
+
+  .val-table-wrap { overflow-x: auto; margin: var(--space-4) 0; }
+  .val-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+  .val-table th, .val-table td { text-align: right; padding: 8px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .val-table th:first-child, .val-table td:first-child { text-align: left; }
+  .val-table thead th { color: var(--text-dim); font-weight: 600; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.05em; }
+  .val-subtotal td { color: var(--text-dim); }
+  .val-total td { font-weight: 700; border-bottom: none; }
+  .val-sens td.is-base { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
+  .val-sens td { min-width: 4.5rem; }
+  .val-note { font-size: var(--text-sm); margin-top: var(--space-3); }
+
+  @media (max-width: 48rem) {
+    .val-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 30rem) {
+    .valuation { padding: var(--space-4); }
+    .val-fields { grid-template-columns: 1fr; }
+  }
+</style>

@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PriceTracker from '../../components/PriceTracker.astro';
+import Valuation from '../../components/Valuation.astro';
 import { mdxComponents } from '../../lib/mdx-components';
 import { listCompanies, loadPrices } from '../../lib/companies';
 
@@ -83,6 +84,7 @@ const series = priceEntry?.series?.length
             <a href={`#ch-${i}`} data-toc={`ch-${i}`}>{ch.title}</a>
           ))}
           {company.summary && <a href="#summary" data-toc="summary">Summary</a>}
+          {company.model?.method === 'dcf' && <a href="#valuation" data-toc="valuation">Valuation</a>}
         </nav>
         <article class="report-body">
           {company.chapters.map((ch, i) => (
@@ -95,6 +97,12 @@ const series = priceEntry?.series?.length
             <section class="report-chapter" id="summary" data-reveal>
               <h2>Summary</h2>
               <company.summary.Content components={mdxComponents} />
+            </section>
+          )}
+          {company.model?.method === 'dcf' && (
+            <section class="report-chapter" id="valuation" data-reveal>
+              <h2>Valuation</h2>
+              <Valuation model={company.model as any} currency={meta.currency} price={current} title={`${meta.name} (${company.ticker})`} />
             </section>
           )}
           <section class="report-chapter">
