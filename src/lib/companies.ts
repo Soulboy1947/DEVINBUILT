@@ -96,10 +96,25 @@ export function loadCompany(ticker: string): Company | null {
   };
 }
 
+export interface PricePoint {
+  date: string; // YYYY-MM-DD
+  close: number;
+}
+
+export interface PriceSeries {
+  price?: number; // latest close (companies only)
+  currency: string;
+  symbol?: string;
+  label?: string; // benchmarks only
+  series?: PricePoint[];
+}
+
 export interface PricesFile {
   asOf: string;
   note?: string;
-  prices: Record<string, { price: number; currency: string; series?: { date: string; close: number }[] }>;
+  methodology?: string;
+  prices: Record<string, PriceSeries>;
+  benchmarks?: Record<string, PriceSeries>;
 }
 
 export function loadPrices(): PricesFile | null {

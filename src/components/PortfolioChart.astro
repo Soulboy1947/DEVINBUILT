@@ -1,0 +1,86 @@
+---
+import type { ChartSeries } from '../lib/portfolio';
+
+interface Props {
+  series: ChartSeries[];
+  height?: number;
+}
+
+const { series, height = 320 } = Astro.props;
+
+const W = 720;
+const H = height;
+const PAD = { top: 16, right: 16, bottom: 28, left: 48 };
+
+const allValues = series.flatMap((s) => s.points.map((p) => p.value));
+const minV = Math.min(...allValues);
+const maxV = Math.max(...allValues);
+const span = maxV - minV || 0.01;
+// pad y-range by 8% so lines don't touch edges
+const yMin = minV - span * 0.08;
+const yMax = maxV + span * 0.08;
+const ySpan = yMax - yMin;
+
+const n = Math.max(...series.map((s) => s.points.length), 1);
+const x = (i: number) => PAD.left + (i / Math.max(n - 1, 1)) * (W - PAD.left - PAD.right);
+const y = (v: number) => PAD.top + (1 - (v - yMin) / ySpan) * (H - PAD.top - PAD.bottom);
+
+const paths = series.map((s) => {
+  const pts = s.points
+    .map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`)
+    .join(' ');
+  return { key: s.key, label: s.label, color: s.color, d: pts, last: s.points.at(-1) };
+});
+
+const firstDate = series[0]?.points[0]?.date;
+const lastDate = series[0]?.points.at(-1)?.date;
+const yTicks = [yMin + ySpan * 0.15, yMin + ySpan * 0.5, yMin + ySpan * 0.85];
+---
+
+{series.length > 0 && allValues.length > 0 && (
+  <figure class="chart">
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      role="img"
+      aria-label="Portfolio value versus benchmarks, indexed to 1.0"
+      preserveAspectRatio="none"
+      class="chart__svg"
+    >
+      {yTicks.map((t) => (
+        <g>
+          <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} class="chart__grid" />
+          <text x={PAD.left - 8} y={y(t) + 4} class="chart__tick" text-anchor="end">
+            {t.toFixed(2)}
+          </text>
+        </g>
+      ))}
+      {paths.map((p) => (
+        <path d={p.d} fill="none" stroke={p.color} stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      ))}
+      <text x={PAD.left} y={H - 8} class="chart__tick">{firstDate}</text>
+      <text x={W - PAD.right} y={H - 8} class="chart__tick" text-anchor="end">{lastDate}</text>
+    </svg>
+    <figcaption class="chart__legend">
+      {paths.map((p) => (
+        <span class="chart__legend-item">
+          <span class="chart__swatch" style={`background:${p.color}`} />
+          {p.label}
+          {p.last && <span class="dim mono"> {p.last.value.toFixed(2)}</span>}
+        </span>
+      ))}
+    </figcaption>
+  </figure>
+)}
+
+<style>
+  .chart { margin: 0; }
+  .chart__svg { width: 100%; height: auto; display: block; }
+  .chart__grid { stroke: var(--border); stroke-width: 1; }
+  .chart__tick { fill: var(--text-faint); font-size: 11px; font-family: var(--font-mono); }
+  .chart__legend {
+    display: flex; flex-wrap: wrap; gap: var(--space-4);
+    margin-top: var(--space-3); font-size: var(--text-sm);
+  }
+  .chart__legend-item { display: inline-flex; align-items: center; gap: var(--space-2); }
+  .chart__swatch { width: 0.8em; height: 0.8em; border-radius: 2px; display: inline-block; }
+</style>
