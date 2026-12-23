@@ -1,0 +1,45 @@
+---
+import '../styles/tokens.css';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = 'Equity research portfolio' } = Astro.props;
+const fullTitle = title === 'Home' ? 'Krish — Equity Research' : `${title} — Krish's Research`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <title>{fullTitle}</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a href="/" class="site-header__logo">Krish<span class="logo-accent">·</span>Research</a>
+        <nav class="site-header__nav">
+          <a href="/">Portfolio</a>
+          <a href="/about">About</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        Student research portfolio. Not investment advice. All content is for
+        educational purposes only.
+      </p>
+      <p class="site-footer__dim">Built with Astro. SAMPLE content where marked.</p>
+    </footer>
+  </body>
+</html>

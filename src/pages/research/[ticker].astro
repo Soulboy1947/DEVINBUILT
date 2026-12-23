@@ -1,0 +1,136 @@
+---
+import Base from '../../layouts/Base.astro';
+import { listCompanies, loadPrices } from '../../lib/companies';
+
+export function getStaticPaths() {
+  return listCompanies().map((c) => ({ params: { ticker: c.ticker }, props: { company: c } }));
+}
+
+const { company } = Astro.props;
+const { meta } = company;
+const prices = loadPrices();
+const current = prices?.prices[company.ticker]?.price ?? meta.priceAtPublish;
+const upsidePct = meta.priceAtPublish > 0 ? ((meta.priceTarget / current - 1) * 100) : 0;
+const retPct = meta.priceAtPublish > 0 ? ((current / meta.priceAtPublish - 1) * 100) : 0;
+
+const themeStyle = `--theme-accent:${meta.theme.accent};--theme-accent-2:${meta.theme.accent2 ?? meta.theme.accent};`;
+---
+
+<Base title={`${meta.name} (${company.ticker})`} description={meta.thesis}>
+  <div class="company-theme report" style={themeStyle}>
+    <section class="report-hero" data-hero={meta.theme.heroStyle ?? 'gradient'}>
+      <div class="container">
+        <div class="report-hero__inner">
+          <div>
+            <p class="report-hero__ticker mono">{company.ticker} · {meta.sector}</p>
+            <h1>{meta.name}</h1>
+            <p class="report-hero__thesis">{meta.thesis}</p>
+          </div>
+          <div class="report-hero__panel card">
+            <div class="report-hero__row">
+              <span class="dim">Rating</span>
+              <span class={`badge badge--${meta.rating.toLowerCase()}`}>{meta.rating}</span>
+            </div>
+            <div class="report-hero__row">
+              <span class="dim">Price at publish</span>
+              <span class="mono">{meta.priceAtPublish.toFixed(2)} {meta.currency}</span>
+            </div>
+            <div class="report-hero__row">
+              <span class="dim">Current</span>
+              <span class="mono">{current.toFixed(2)} {meta.currency}</span>
+            </div>
+            <div class="report-hero__row">
+              <span class="dim">Return</span>
+              <span class={`mono ${retPct >= 0 ? 'up' : 'down'}`}>{retPct >= 0 ? '+' : ''}{retPct.toFixed(1)}%</span>
+            </div>
+            <div class="report-hero__row">
+              <span class="dim">Price target</span>
+              <span class="mono">{meta.priceTarget.toFixed(2)} {meta.currency}</span>
+            </div>
+            <div class="report-hero__row">
+              <span class="dim">Upside to target</span>
+              <span class={`mono ${upsidePct >= 0 ? 'up' : 'down'}`}>{upsidePct >= 0 ? '+' : ''}{upsidePct.toFixed(1)}%</span>
+            </div>
+            <a class="btn btn--primary report-hero__cta" href={`/research/${company.ticker}/brief/`}>Short on time? Read the brief</a>
+          </div>
+        </div>
+        <p class="report-hero__meta dim">
+          Published {meta.publishDate} · Prices {prices ? `as of ${prices.asOf}` : 'unavailable'} · Returns in {meta.currency}
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container report-layout">
+        <nav class="report-toc" aria-label="Chapters">
+          <p class="report-toc__title">On this page</p>
+          {company.chapters.map((ch, i) => (
+            <a href={`#ch-${i}`}>{ch.title}</a>
+          ))}
+          {company.summary && <a href="#summary">Summary</a>}
+        </nav>
+        <article class="report-body">
+          {company.chapters.map((ch, i) => (
+            <section class="report-chapter" id={`ch-${i}`}>
+              <h2>{ch.title}</h2>
+              <ch.Content />
+            </section>
+          ))}
+          {company.summary && (
+            <section class="report-chapter" id="summary">
+              <h2>Summary</h2>
+              <company.summary.Content />
+            </section>
+          )}
+          <section class="report-chapter">
+            <h2>Sources</h2>
+            <p class="dim">SAMPLE — sources will be listed here. Data as of {prices?.asOf ?? 'n/a'}.</p>
+          </section>
+        </article>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .report-hero {
+    padding: var(--space-16) 0 var(--space-12);
+    background:
+      radial-gradient(60rem 30rem at 80% -10%, var(--accent-soft), transparent 60%),
+      var(--bg);
+  }
+  .report-hero__inner {
+    display: grid;
+    grid-template-columns: 1fr minmax(16rem, 22rem);
+    gap: var(--space-8);
+    align-items: start;
+  }
+  .report-hero__ticker { color: var(--accent); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin: 0 0 var(--space-2); }
+  .report-hero h1 { font-size: var(--text-4xl); margin: 0 0 var(--space-3); letter-spacing: -0.02em; }
+  .report-hero__thesis { font-size: var(--text-lg); color: var(--text-dim); max-width: 36rem; margin: 0; }
+  .report-hero__panel { display: flex; flex-direction: column; gap: var(--space-2); }
+  .report-hero__row { display: flex; justify-content: space-between; align-items: center; font-size: var(--text-sm); }
+  .report-hero__cta { margin-top: var(--space-4); justify-content: center; }
+  .report-hero__meta { margin-top: var(--space-8); font-size: var(--text-sm); }
+
+  .report-layout {
+    display: grid;
+    grid-template-columns: 12rem 1fr;
+    gap: var(--space-12);
+    align-items: start;
+  }
+  .report-toc { position: sticky; top: calc(var(--nav-height) + var(--space-4)); display: flex; flex-direction: column; gap: var(--space-2); }
+  .report-toc__title { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-faint); margin: 0 0 var(--space-2); }
+  .report-toc a { color: var(--text-dim); font-size: var(--text-sm); }
+  .report-toc a:hover { color: var(--accent); text-decoration: none; }
+
+  .report-body { max-width: 46rem; }
+  .report-chapter { margin-bottom: var(--space-12); }
+  .report-chapter h2 { font-size: var(--text-2xl); margin: 0 0 var(--space-4); scroll-margin-top: calc(var(--nav-height) + var(--space-4)); }
+
+  @media (max-width: 60rem) {
+    .report-hero__inner { grid-template-columns: 1fr; }
+    .report-layout { grid-template-columns: 1fr; }
+    .report-toc { position: static; flex-direction: row; flex-wrap: wrap; }
+  }
+</style>

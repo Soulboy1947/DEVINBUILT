@@ -1,0 +1,97 @@
+---
+import Base from '../layouts/Base.astro';
+import { listCompanies, loadPrices } from '../lib/companies';
+
+const companies = listCompanies();
+const prices = loadPrices();
+
+function currentPrice(ticker: string, fallback: number): number {
+  return prices?.prices[ticker]?.price ?? fallback;
+}
+
+function ret(entry: number, current: number): number {
+  return entry > 0 ? (current / entry - 1) * 100 : 0;
+}
+
+const currencies = [...new Set(companies.map((c) => c.meta.currency))];
+---
+
+<Base title="Home">
+  <section class="hero">
+    <div class="container">
+      <p class="hero__eyebrow">Model portfolio (hypothetical, not real money)</p>
+      <h1>Equity research portfolio</h1>
+      <p class="dim hero__sub">
+        Independent equity research. Returns shown in
+        {currencies.join(' / ')} {prices ? `(prices as of ${prices.asOf})` : ''}.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title">Coverage</h2>
+      {companies.length === 0 && <p class="dim">No companies yet — add one under src/content/companies/.</p>}
+      <div class="card-grid">
+        {companies.map((c) => {
+          const price = currentPrice(c.ticker, c.meta.priceAtPublish);
+          const r = ret(c.meta.priceAtPublish, price);
+          const upside = ret(price, c.meta.priceTarget);
+          return (
+            <a class="card company-card" href={`/research/${c.ticker}/`}>
+              <div class="company-card__top">
+                <span class="company-card__ticker mono">{c.ticker}</span>
+                <span class={`badge badge--${c.meta.rating.toLowerCase()}`}>{c.meta.rating}</span>
+              </div>
+              <h3>{c.meta.name}</h3>
+              <p class="dim company-card__sector">{c.meta.sector}</p>
+              <dl class="company-card__stats">
+                <div><dt>Entry</dt><dd class="mono">{c.meta.priceAtPublish.toFixed(2)} {c.meta.currency}</dd></div>
+                <div><dt>Now</dt><dd class="mono">{price.toFixed(2)} {c.meta.currency}</dd></div>
+                <div><dt>Return</dt><dd class={`mono ${r >= 0 ? 'up' : 'down'}`}>{r >= 0 ? '+' : ''}{r.toFixed(1)}%</dd></div>
+                <div><dt>Target</dt><dd class="mono">{c.meta.priceTarget.toFixed(2)} ({upside >= 0 ? '+' : ''}{upside.toFixed(1)}%)</dd></div>
+              </dl>
+              {prices && <p class="company-card__asof dim">as of {prices.asOf}</p>}
+            </a>
+          );
+        })}
+      </div>
+      <p class="dim" style="margin-top: var(--space-6); font-size: var(--text-sm);">
+        Portfolio-level chart, benchmark comparison and full stats arrive in Phase 4.
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { padding: var(--space-24) 0 var(--space-12); }
+  .hero__eyebrow {
+    display: inline-block;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 0.35em 0.9em;
+    border-radius: var(--radius-pill);
+    margin: 0 0 var(--space-4);
+  }
+  .hero h1 { font-size: var(--text-4xl); margin: 0 0 var(--space-4); letter-spacing: -0.02em; }
+  .hero__sub { font-size: var(--text-lg); max-width: 40rem; }
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: var(--space-4);
+  }
+  .company-card { color: var(--text); display: block; transition: border-color var(--dur-med); }
+  .company-card:hover { border-color: var(--accent); text-decoration: none; }
+  .company-card__top { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-3); }
+  .company-card__ticker { font-weight: 700; font-size: var(--text-lg); }
+  .company-card h3 { margin: 0 0 var(--space-1); font-size: var(--text-lg); }
+  .company-card__sector { margin: 0 0 var(--space-4); font-size: var(--text-sm); }
+  .company-card__stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
+  .company-card__stats dt { font-size: var(--text-xs); color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.05em; }
+  .company-card__stats dd { margin: 0; font-size: var(--text-sm); }
+  .company-card__asof { margin: var(--space-4) 0 0; font-size: var(--text-xs); }
+</style>

@@ -1,0 +1,80 @@
+/* Design tokens — global defaults. Per-company themes override --theme-* vars. */
+
+:root {
+  /* Surfaces */
+  --bg: #0b0d12;
+  --bg-raised: #131722;
+  --bg-card: #171c29;
+  --border: #262d3d;
+  --border-strong: #36405a;
+
+  /* Text */
+  --text: #e8eaf0;
+  --text-dim: #9aa3b5;
+  --text-faint: #6b7488;
+
+  /* Brand / accent (overridden per company via inline --theme-*) */
+  --accent: #4f8cff;
+  --accent-soft: rgba(79, 140, 255, 0.14);
+  --accent-2: #8f6bff;
+  --up: #2fbf71;
+  --down: #e5484d;
+  --warn: #e8b339;
+
+  /* Type */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  /* Scale */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+  --text-4xl: clamp(2.5rem, 6vw, 4.5rem);
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-24: 6rem;
+
+  /* Shape */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 120ms;
+  --dur-med: 240ms;
+
+  /* Layout */
+  --max-width: 72rem;
+  --nav-height: 4rem;
+}
+
+/* Per-company theme variables are set on a wrapper element via inline style:
+   --theme-accent, --theme-accent-2, --theme-bg-tint */
+.company-theme {
+  --accent: var(--theme-accent, var(--accent));
+  --accent-2: var(--theme-accent-2, var(--accent-2));
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

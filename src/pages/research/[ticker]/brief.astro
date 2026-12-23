@@ -1,0 +1,45 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { listCompanies, loadPrices } from '../../../lib/companies';
+
+// Brief page is fleshed out in Phase 5; same path list as the report page.
+export function getStaticPaths() {
+  return listCompanies().map((c) => ({ params: { ticker: c.ticker }, props: { company: c } }));
+}
+
+const { company } = Astro.props;
+const { meta } = company;
+const prices = loadPrices();
+const current = prices?.prices[company.ticker]?.price ?? meta.priceAtPublish;
+const upsidePct = ((meta.priceTarget / current - 1) * 100);
+const themeStyle = `--theme-accent:${meta.theme.accent};--theme-accent-2:${meta.theme.accent2 ?? meta.theme.accent};`;
+---
+
+<Base title={`${meta.name} — Brief`} description={meta.thesis}>
+  <div class="company-theme" style={themeStyle}>
+    <section class="section">
+      <div class="container brief">
+        <a href={`/research/${company.ticker}/`} class="dim">← Full report</a>
+        <h1>{meta.name} <span class="mono dim">({company.ticker})</span></h1>
+        <p class="lead">{meta.thesis}</p>
+        <div class="brief__grid">
+          <div class="card"><span class="dim">Rating</span><div><span class={`badge badge--${meta.rating.toLowerCase()}`}>{meta.rating}</span></div></div>
+          <div class="card"><span class="dim">Price target</span><div class="mono">{meta.priceTarget.toFixed(2)} {meta.currency}</div></div>
+          <div class="card"><span class="dim">Current</span><div class="mono">{current.toFixed(2)} {meta.currency}</div></div>
+          <div class="card"><span class="dim">Upside</span><div class={`mono ${upsidePct >= 0 ? 'up' : 'down'}`}>{upsidePct >= 0 ? '+' : ''}{upsidePct.toFixed(1)}%</div></div>
+        </div>
+        {company.summary && <div class="brief__summary"><company.summary.Content /></div>}
+        <p class="dim" style="font-size: var(--text-sm);">SAMPLE brief — full brief layout arrives in Phase 5. Data as of {prices?.asOf ?? 'n/a'}.</p>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .brief { max-width: 46rem; }
+  .brief h1 { font-size: var(--text-3xl); margin: var(--space-4) 0 var(--space-2); }
+  .lead { font-size: var(--text-lg); color: var(--text-dim); }
+  .brief__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-3); margin: var(--space-8) 0; }
+  .brief__grid .card { display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--text-sm); }
+  .brief__summary { margin-top: var(--space-6); }
+</style>

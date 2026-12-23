@@ -1,0 +1,16 @@
+{
+  "name": "Sample Industries",
+  "sector": "Sample Sector",
+  "rating": "Buy",
+  "publishDate": "2025-12-15",
+  "priceAtPublish": 40.0,
+  "priceTarget": 55.0,
+  "currency": "CAD",
+  "weight": 1.0,
+  "thesis": "SAMPLE — a fictional company used to demonstrate the report template. Replace with a real thesis.",
+  "theme": {
+    "accent": "#2fbf71",
+    "accent2": "#8fd3ae",
+    "heroStyle": "gradient"
+  }
+}

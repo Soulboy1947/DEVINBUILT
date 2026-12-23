@@ -1,0 +1,11 @@
+{
+  "method": "dcf",
+  "note": "SAMPLE placeholder — valuation module arrives in Phase 3. All figures are fictional.",
+  "assumptions": {
+    "fcffYear1": 0,
+    "growthYears": 5,
+    "wacc": 0.09,
+    "terminalGrowth": 0.025,
+    "sharesOutstanding": 0
+  }
+}
