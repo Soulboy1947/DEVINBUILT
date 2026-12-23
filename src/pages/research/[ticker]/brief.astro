@@ -190,7 +190,12 @@ const risks = (meta.brief?.risks ?? []).slice(0, 3);
   .brief__points li { color: var(--text); }
   .brief__points--risks li { color: var(--text-dim); }
 
+  .brief__val { overflow-x: auto; }
   .brief__val-note { margin: var(--space-4) 0 0; font-size: var(--text-sm); }
   .brief__summary { max-width: 46rem; }
   .brief__summary :global(h2) { font-size: var(--text-xl); }
+
+  @media (max-width: 40rem) {
+    .brief-hero { padding: var(--space-8) 0 var(--space-6); }
+  }
 </style>

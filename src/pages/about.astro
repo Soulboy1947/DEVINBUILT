@@ -48,6 +48,10 @@ import Base from '../layouts/Base.astro';
 
 <style>
   .about-hero { padding: var(--space-16) 0 var(--space-8); }
+  @media (max-width: 40rem) {
+    .about-hero { padding: var(--space-12) 0 var(--space-6); }
+    .about-hero h1 { font-size: var(--text-3xl); }
+  }
   .about-hero h1 { font-size: var(--text-4xl); margin: 0 0 var(--space-4); letter-spacing: -0.02em; }
   .lead { font-size: var(--text-lg); max-width: 42rem; margin: 0; }
   .section--tight { padding-top: 0; padding-bottom: var(--space-12); }

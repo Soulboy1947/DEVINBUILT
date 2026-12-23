@@ -123,6 +123,10 @@ const signed = (v: number) => (v >= 0 ? `+${v.toFixed(1)}` : v.toFixed(1));
 
 <style>
   .hero { padding: var(--space-24) 0 var(--space-12); }
+  @media (max-width: 40rem) {
+    .hero { padding: var(--space-16) 0 var(--space-8); }
+    .hero h1 { font-size: var(--text-3xl); }
+  }
   .hero__eyebrow {
     display: inline-block;
     font-size: var(--text-xs);
@@ -140,7 +144,7 @@ const signed = (v: number) => (v >= 0 ? `+${v.toFixed(1)}` : v.toFixed(1));
   .section--tight { padding-top: 0; }
   .stats-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
     gap: var(--space-4);
     margin: 0 0 var(--space-6);
   }

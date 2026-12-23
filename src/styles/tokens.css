@@ -1,6 +1,8 @@
 /* Design tokens — global defaults. Per-company themes override --theme-* vars. */
 
 :root {
+  color-scheme: dark;
+
   /* Surfaces */
   --bg: #0b0d12;
   --bg-raised: #131722;

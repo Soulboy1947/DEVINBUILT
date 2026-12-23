@@ -9,6 +9,8 @@ interface Props {
 
 const { title, description = 'Equity research portfolio' } = Astro.props;
 const fullTitle = title === 'Home' ? 'Krish — Equity Research' : `${title} — Krish's Research`;
+const path = Astro.url.pathname;
+const navCurrent = (href: string) => (path === href || (href !== '/' && path.startsWith(href)) ? 'page' : undefined);
 ---
 
 <!doctype html>
@@ -17,20 +19,23 @@ const fullTitle = title === 'Home' ? 'Krish — Equity Research' : `${title} —
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    <meta name="theme-color" content="#0b0d12" />
     <title>{fullTitle}</title>
+    <noscript><style>[data-reveal]{opacity:1;transform:none}</style></noscript>
   </head>
   <body>
+    <a href="#main" class="skip-link">Skip to content</a>
     <header class="site-header">
       <div class="site-header__inner">
         <a href="/" class="site-header__logo">Krish<span class="logo-accent">·</span>Research</a>
-        <nav class="site-header__nav">
-          <a href="/">Portfolio</a>
-          <a href="/about">About</a>
+        <nav class="site-header__nav" aria-label="Primary">
+          <a href="/" aria-current={navCurrent('/')}>Portfolio</a>
+          <a href="/about" aria-current={navCurrent('/about')}>About</a>
         </nav>
       </div>
     </header>
 
-    <main>
+    <main id="main">
       <slot />
     </main>
 
