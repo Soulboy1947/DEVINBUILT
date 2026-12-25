@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-23",
+  "asOf": "2026-12-24",
   "methodology": "Adjusted closing prices (dividends reinvested, splits adjusted) via Yahoo Finance chart API. Fetched daily by .github/workflows/prices.yml.",
   "note": "SAMPLE placeholder data — replace via the scheduled price fetch (Phase 4).",
   "prices": {
@@ -10109,6 +10109,10 @@
         {
           "date": "2026-12-23",
           "close": 7378.4399
+        },
+        {
+          "date": "2026-12-24",
+          "close": 7430.9302
         }
       ]
     },
@@ -10117,10 +10121,6 @@
       "currency": "CAD",
       "symbol": "^GSPTSE",
       "series": [
-        {
-          "date": "2016-12-23",
-          "close": 15328.2002
-        },
         {
           "date": "2016-12-28",
           "close": 15361.0996
@@ -20151,7 +20151,11 @@
         },
         {
           "date": "2026-12-23",
-          "close": 35274.8398
+          "close": 35274.8008
+        },
+        {
+          "date": "2026-12-24",
+          "close": 35460.25
         }
       ]
     }
